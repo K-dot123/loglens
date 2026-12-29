@@ -1,31 +1,31 @@
-from datetime import datetime
+from fastapi import FastAPI, UploadFile, HTTPException
+from app.parser import parse_line
+from app.database import save_events
+from app.detector import find_brute_force, find_success_after_failures, find_many_usernames
 
-def parse_line(line):
-    is_failed = "Failed password for" in line
-    is_accepted = "Accepted password for" in line
+app = FastAPI(title="LogLens")
 
-    if not is_failed and not is_accepted:
-        return None
+@app.post("/upload")
+def upload(file: UploadFile):
+    data = file.file.read(1_000_001)
+    if len(data) > 1_000_000:
+        raise HTTPException(status_code=413, detail="File is bigger than 1 MB")
+    text = data.decode("utf-8", errors="replace")
 
-    words = line.split()
+    events = []
+    for line in text.splitlines():
+        event = parse_line(line)
+        if event is not None:
+            events.append(event)
 
-    # skip broken or cut-off lines
-    if len(words) < 14 or words[-5] != "from" or words[-3] != "port":
-        return None
+    if not events:
+        raise HTTPException(status_code=400, detail="No SSH login lines found")
 
-    try:
-        datetime.strptime("2026 " + " ".join(words[0:3]), "%Y %b %d %H:%M:%S")
-    except ValueError:
-        return None
-
-    if is_failed:
-        result = "Failed"
-    else:
-        result = "Accepted"
+    save_events(events)
 
     return {
-        "time": " ".join(words[0:3]),
-        "result": result,
-        "user": words[-6],
-        "ip": words[-4],
+        "login_events": len(events),
+        "brute_force": find_brute_force(events),
+        "success_after_failures": find_success_after_failures(events),
+        "many_usernames": find_many_usernames(events),
     }
