@@ -10,3 +10,10 @@ def test_failed_login():
 
 def test_unrelated_line():
     assert parse_line("hello world") is None
+
+def test_cut_off_line():
+    assert parse_line("Failed password for root") is None
+
+def test_bad_time():
+    line = "Xyz 99 10:00:00 server sshd[1]: Failed password for root from 203.0.113.5 port 50001 ssh2"
+    assert parse_line(line) is None

@@ -1,25 +1,31 @@
-from fastapi import FastAPI, UploadFile
-from app.parser import parse_line
-from app.database import save_events
-from app.detector import find_brute_force, find_success_after_failures, find_many_usernames
+from datetime import datetime
 
-app = FastAPI(title="LogLens")
+def parse_line(line):
+    is_failed = "Failed password for" in line
+    is_accepted = "Accepted password for" in line
 
-@app.post("/upload")
-def upload(file: UploadFile):
-    text = file.file.read().decode("utf-8", errors="replace")
+    if not is_failed and not is_accepted:
+        return None
 
-    events = []
-    for line in text.splitlines():
-        event = parse_line(line)
-        if event is not None:
-            events.append(event)
+    words = line.split()
 
-    save_events(events)
+    # skip broken or cut-off lines
+    if len(words) < 14 or words[-5] != "from" or words[-3] != "port":
+        return None
+
+    try:
+        datetime.strptime("2026 " + " ".join(words[0:3]), "%Y %b %d %H:%M:%S")
+    except ValueError:
+        return None
+
+    if is_failed:
+        result = "Failed"
+    else:
+        result = "Accepted"
 
     return {
-        "login_events": len(events),
-        "brute_force": find_brute_force(events),
-        "success_after_failures": find_success_after_failures(events),
-        "many_usernames": find_many_usernames(events),
+        "time": " ".join(words[0:3]),
+        "result": result,
+        "user": words[-6],
+        "ip": words[-4],
     }
