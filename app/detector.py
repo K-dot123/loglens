@@ -22,3 +22,32 @@ def find_brute_force(events):
                 break
 
     return attackers
+
+def find_success_after_failures(events):
+    fail_count = {}
+    suspicious = []
+
+    for event in events:
+        ip = event["ip"]
+        if event["result"] == "Failed":
+            fail_count[ip] = fail_count.get(ip, 0) + 1
+        elif fail_count.get(ip, 0) >= 5 and ip not in suspicious:
+            suspicious.append(ip)
+
+    return suspicious
+
+def find_many_usernames(events):
+    users = {}
+
+    for event in events:
+        ip = event["ip"]
+        if ip not in users:
+            users[ip] = set()
+        users[ip].add(event["user"])
+
+    suspicious = []
+    for ip, names in users.items():
+        if len(names) >= 3:
+            suspicious.append(ip)
+
+    return suspicious
