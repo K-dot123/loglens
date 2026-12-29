@@ -1,0 +1,6 @@
+Dec 29 10:00:01 server sshd[1]: Failed password for root from 203.0.113.5 port 50001 ssh2
+Dec 29 10:00:05 server sshd[2]: Failed password for invalid user admin from 203.0.113.5 port 50002 ssh2
+Dec 29 10:00:09 server sshd[3]: Failed password for invalid user test from 203.0.113.5 port 50003 ssh2
+Dec 29 10:00:13 server sshd[4]: Failed password for root from 203.0.113.5 port 50004 ssh2
+Dec 29 10:00:17 server sshd[5]: Failed password for root from 203.0.113.5 port 50005 ssh2
+Dec 29 10:00:21 server sshd[6]: Accepted password for root from 203.0.113.5 port 50006 ssh2
